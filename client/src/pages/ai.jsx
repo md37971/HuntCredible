@@ -66,7 +66,7 @@ export default function AnimalDetector() {
   const confidence = detection ? formatConfidence(detection.confidence) : null
 
   return (
-    <Stack maw={640} mx="auto">
+    <Stack mx="auto">
       <Title order={2}>Animal Detector</Title>
 
       <Paper withBorder p="lg">

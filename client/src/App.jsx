@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AppShell, Burger, Center, Group, Loader, NavLink, Title, Button } from '@mantine/core'
+import { AppShell, Burger, Center, Group, Image, Loader, NavLink, Title, Button, Switch, useComputedColorScheme, useMantineColorScheme } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { getMe, logout } from './API/api.js'
@@ -14,6 +14,22 @@ const links = [
 ]
 
 const ADMIN_PAGE = '/admin'
+
+function ColorSchemeToggle() {
+  const { setColorScheme } = useMantineColorScheme()
+  const computed = useComputedColorScheme('light', { getInitialValueInEffect: true })
+
+  return (
+    <Switch
+      size="xl"
+      onLabel="Dark"
+      offLabel="Light"
+      aria-label="Dark mode"
+      checked={computed === 'dark'}
+      onChange={(e) => setColorScheme(e.currentTarget.checked ? 'dark' : 'light')}
+    />
+  )
+}
 
 export default function App() {
   const [opened, { toggle, close }] = useDisclosure()
@@ -59,15 +75,21 @@ export default function App() {
         <Group h="100%" px="md" justify="space-between">
           <Group>
             {!isAdmin && <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />}
-            <Title order={4}>HuntCredible</Title>
+            <Group gap="xs" wrap="nowrap">
+              <Image src="/icon.svg" alt="" w={32} h={32} />
+              <Title order={4}>HuntCredible</Title>
+            </Group>
           </Group>
-          {checked && (user
-            ? <UserMenu user={user} onLogout={handleLogout} showProfile={!isAdmin} />
-            : (
-              <Button component={Link} to="/login" variant="default">
-                Login
-              </Button>
-            ))}
+          <Group gap="sm">
+            <ColorSchemeToggle />
+            {checked && (user
+              ? <UserMenu user={user} onLogout={handleLogout} showProfile={!isAdmin} />
+              : (
+                <Button component={Link} to="/login" variant="default">
+                  Login
+                </Button>
+              ))}
+          </Group>
         </Group>
       </AppShell.Header>
 

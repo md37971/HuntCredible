@@ -7,10 +7,9 @@ export default function Competition() {
   const tab = pathname.endsWith('/leaderboard') ? 'leaderboard' : 'list'
 
   return (
-    <Stack maw={900} mx="auto">
+    <Stack mx={"auto"}>
       <div>
         <Title order={2}>Competitions</Title>
-        <Text c="dimmed">Enter weekly photo competitions, vote for your favorites and climb the leaderboard.</Text>
       </div>
 
       <Tabs

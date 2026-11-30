@@ -148,7 +148,7 @@ export default function CompetitionDetail() {
   }
 
   return (
-    <Stack maw={900} mx="auto">
+    <Stack mx="auto">
       <BackLink />
 
       <Card withBorder padding="lg">

@@ -145,7 +145,7 @@ export default function SessionLive() {
   const tab = pathname.endsWith('/chat') ? 'chat' : 'map'
 
   return (
-    <Stack maw={1100} mx="auto">
+    <Stack mx="auto">
       <Group justify="space-between">
         {backLink}
         {isActive && isStarter && (

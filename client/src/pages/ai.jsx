@@ -1,22 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Accordion, Alert, Badge, Button, Center, Group, Image, List, Loader, Modal,
-  Paper, SimpleGrid, Stack, Text, Title,
+  Accordion, Alert, Button, Center, Group, Image, List, Loader, Modal,
+  Paper, Stack, Text, Title,
 } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { errorMessage, identifyAnimal } from '../API/api.js'
 import { animalInfo, REGULATIONS_NOTE } from '../data/animalInfo.js'
 
-//Confidence %
-const formatConfidence = (c) => {
-  const n = parseFloat(c)
-  return Number.isFinite(n) ? `${Math.round(n)}% match` : null
-}
-
 const hasCoords = (c) => Array.isArray(c) && c.length === 2 && !(c[0] === 0 && c[1] === 0)
 
 export default function AnimalDetector() {
-  const cameraInput = useRef(null)
   const uploadInput = useRef(null)
   const isMobile = useMediaQuery('(max-width: 48em)')
 
@@ -58,15 +51,14 @@ export default function AnimalDetector() {
 
   function retake() {
     setOpened(false)
-    cameraInput.current?.click()
+    uploadInput.current?.click()
   }
 
   const detection = result?.success ? result.detections?.[0] : null
   const info = detection ? animalInfo[detection.name?.toLowerCase()] : null
-  const confidence = detection ? formatConfidence(detection.confidence) : null
 
   return (
-    <Stack maw={640} mx="auto">
+    <Stack mx="auto">
       <Title order={2}>Animal Detector</Title>
 
       <Paper withBorder p="lg">
@@ -74,7 +66,7 @@ export default function AnimalDetector() {
           <div>
             <Title order={3}>Photograph an Animal</Title>
             <Text c="dimmed" mt={4}>
-              Take a photo for us, and we'll let you know what you spotted!
+              Upload a photo, and we'll let you know what you spotted!
             </Text>
           </div>
 
@@ -85,17 +77,11 @@ export default function AnimalDetector() {
             <List.Item>Dimensions must be at least 640 x 480 pixels or 480 x 640 pixels.</List.Item>
           </List>
 
-          {/* Mobile */}
-          <SimpleGrid cols={{ base: 1, xs: 2 }}>
-            <Button size="md" onClick={() => cameraInput.current?.click()}>Take Photo</Button>
-            <Button size="md" variant="default" onClick={() => uploadInput.current?.click()}>
-              Upload a Photo
-            </Button>
-          </SimpleGrid>
+          <Button size="md" onClick={() => uploadInput.current?.click()}>
+            Upload a Photo
+          </Button>
         </Stack>
 
-        {/* capture="environment" opens the phone's rear camera directly */}
-        <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={handleFile} />
         <input ref={uploadInput} type="file" accept="image/*" hidden onChange={handleFile} />
       </Paper>
 
@@ -134,10 +120,7 @@ export default function AnimalDetector() {
           {!loading && detection && (
             <>
               <div>
-                <Group gap="xs" align="center">
-                  <Title order={3}>{info?.name ?? detection.name}</Title>
-                  {confidence && <Badge variant="light">{confidence}</Badge>}
-                </Group>
+                <Title order={3}>{info?.name ?? detection.name}</Title>
                 {hasCoords(result.coordinates) && (
                   <Text size="xs" c="dimmed" mt={4}>
                     Photo location: {result.coordinates[0].toFixed(5)}, {result.coordinates[1].toFixed(5)}
@@ -188,7 +171,7 @@ export default function AnimalDetector() {
           {!loading && (
             <Group justify="flex-end">
               <Button variant="default" onClick={close}>Close</Button>
-              <Button onClick={retake}>Take another photo</Button>
+              <Button onClick={retake}>Try another photo</Button>
             </Group>
           )}
         </Stack>

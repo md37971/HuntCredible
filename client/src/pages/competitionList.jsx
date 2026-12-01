@@ -23,7 +23,7 @@ export default function CompetitionList() {
       ])
       if (ignore) return
       setCompetitions(list)
-      setEnteredIds(new Set(mine.filter((m) => m.submission).map((m) => String(m.challengeId))))
+      setEnteredIds(new Set(mine.map((m) => String(m.competitionId))))
     }
 
     load()

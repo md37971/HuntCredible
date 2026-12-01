@@ -74,10 +74,9 @@ export default function Sessions() {
   }
 
   return (
-    <Stack maw={800} mx="auto">
+    <Stack mx="auto">
       <div>
         <Title order={2}>Hunting Sessions</Title>
-        <Text c="dimmed">Pick a party to start or join a hunt.</Text>
       </div>
 
       {startError && <Alert color="red" variant="light">{startError}</Alert>}

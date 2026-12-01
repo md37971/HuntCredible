@@ -108,7 +108,7 @@ export default function PartyDetail() {
   })
 
   return (
-    <Stack maw={800} mx="auto">
+    <Stack  mx="auto">
       <Button component={Link} to="/parties" variant="transparent" w="fit-content" px={0}>
         ← All parties
       </Button>

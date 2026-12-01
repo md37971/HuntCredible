@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#2f5e3a"/>
+  <path d="M256 456 C 236 430 112 306 112 216 A 144 144 0 0 1 400 216 C 400 306 276 430 256 456 Z" fill="#f4efe3"/>
+  <g fill="none" stroke="#2f5e3a" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <g id="antler">
+      <path d="M246 282 C 196 282 158 262 158 212 C 158 180 160 155 166 132"/>
+      <path d="M183 266 L 194 170"/>
+      <path d="M218 280 L 230 200"/>
+    </g>
+    <use href="#antler" transform="translate(512 0) scale(-1 1)"/>
+  </g>
+  <path d="M224 266 L 288 266 L 268 330 Q 256 344 244 330 Z" fill="#2f5e3a"/>
+</svg>

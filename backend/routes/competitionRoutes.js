@@ -47,6 +47,75 @@ router.get("/competitions", async (req, res) => {
     }
 });
 
+//Get ALL (Including Past) competitions to display for profile
+router.get("/competitions/me/entries", async (req, res) => {
+    try {
+        if (!req.session?.user) {
+            return res.status(401).json({
+                statusCode: 401,
+                statusMessage: "Unauthorized",
+                content: { message: "You must be logged in" }
+            });
+        }
+
+        const userId = new ObjectId(req.session.user._id);
+        const now = new Date();
+
+        const entries = await getDb().collection("userEntries")
+            .find({ userId: userId })
+            .project({ competitionId: 1, caption: 1, submittedAt: 1, status: 1, voteCount: 1, pointsAwarded: 1 })
+            .sort({ submittedAt: -1 })
+            .toArray();
+
+        const competitionIds = [...new Set(entries.map((entry) => String(entry.competitionId)))]
+            .filter((id) => ObjectId.isValid(id))
+            .map((id) => new ObjectId(id));
+
+        const competitions = await getDb().collection("competitions")
+            .find({ _id: { $in: competitionIds } })
+            .project({ title: 1, category: 1, startDate: 1, endDate: 1, status: 1, pointsReward: 1, winnerUserId: 1 })
+            .toArray();
+
+        const competitionsById = new Map(competitions.map((competition) => [String(competition._id), competition]));
+
+        const myEntries = entries.map((entry) => {
+            const competition = competitionsById.get(String(entry.competitionId));
+            const ended = competition
+                ? competition.status === "ended" || new Date(competition.endDate) < now
+                : true;
+
+            return {
+                submissionId: entry._id,
+                competitionId: entry.competitionId,
+                title: competition?.title ?? "Deleted competition",
+                category: competition?.category ?? null,
+                endDate: competition?.endDate ?? null,
+                ended: ended,
+                caption: entry.caption ?? "",
+                status: entry.status ?? null,
+                submittedAt: entry.submittedAt ?? null,
+                voteCount: entry.voteCount ?? 0,
+                won: String(competition?.winnerUserId) === String(userId) || (entry.pointsAwarded ?? 0) > 0,
+                pointsAwarded: entry.pointsAwarded ?? 0
+            };
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: myEntries
+        });
+
+    } catch (error) {
+        console.error("Error retrieving user entries:", error);
+
+        return res.status(500).json({
+            statusCode: 500,
+            statusMessage: "Internal Server Error",
+            content: { message: "Failed to retrieve your entries" }
+        });
+    }
+});
+
 // GET /api/v1/competitions/:competitionId - Retrieves a specific competition
 router.get("/competitions/:competitionId", async (req, res) => {
     try {

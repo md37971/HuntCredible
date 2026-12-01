@@ -30,6 +30,11 @@ export async function logout() {
   return data
 }
 
+export async function deleteAccount() {
+  const { data } = await api.delete('/auth/me')
+  return data
+}
+
 //////////////// Party Functions //////////////////
 
 export async function getParties() {
@@ -110,6 +115,16 @@ export async function updateMyLocation(sessionId, { latitude, longitude }) {
   const { data } = await api.put(`/sessions/${sessionId}/locations`, { latitude, longitude })
   return data.data
 }
+
+export async function stopSharingLocation(sessionId) {
+  const { data } = await api.delete(`/sessions/${sessionId}/locations/me`)
+  return data
+}
+
+export async function leaveSession(sessionId) {
+  const { data } = await api.post(`/sessions/${sessionId}/leave`)
+  return data
+}
 export async function discoverParties() {
   const { data } = await api.get('/parties/discover')
   return data.data
@@ -122,13 +137,13 @@ export async function getPins(partyId) {
   return data.data
 }
 
-export async function createPin(partyId, { sessionId, description, latitude, longitude }) {
-  const { data } = await api.post(`/parties/${partyId}/pins`, { sessionId, description, latitude, longitude })
+export async function createPin(partyId, { sessionId, title, description, latitude, longitude }) {
+  const { data } = await api.post(`/parties/${partyId}/pins`, { sessionId, title, description, latitude, longitude })
   return data.data
 }
 
-export async function updatePin(partyId, pinId, description) {
-  await api.patch(`/parties/${partyId}/pins/${pinId}`, { description })
+export async function updatePin(partyId, pinId, { title, description }) {
+  await api.patch(`/parties/${partyId}/pins/${pinId}`, { title, description })
 }
 
 export async function deletePin(partyId, pinId) {
@@ -186,7 +201,7 @@ export async function getCompetition(competitionId) {
 }
 
 export async function getMyCompetitions() {
-  const { data } = await api.get('/competition/me/entries')
+  const { data } = await api.get('/competitions/me/entries')
   return data.data
 }
 

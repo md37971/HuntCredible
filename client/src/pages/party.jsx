@@ -85,7 +85,7 @@ export default function Parties() {
   }
 
   return (
-    <Stack maw={800} mx="auto">
+    <Stack mx={"auto"}>
       <Paper withBorder p="md">
         <form onSubmit={handleJoin}>
           <Stack gap="xs">

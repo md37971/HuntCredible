@@ -6,6 +6,9 @@ import {
 import { login, register } from '../API/api.js'
 import { useNavigate } from 'react-router'
 
+const PASSWORD_RULES = 'At least 8 characters, with a number and a special character'
+const passwordOk = (p) => p.length >= 8 && /\d/.test(p) && /[^A-Za-z0-9\s]/.test(p)
+
 export default function Login() {
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', confirm: '' })
@@ -21,6 +24,11 @@ export default function Login() {
     e.preventDefault()
     setError('')
     setSuccess('')
+
+    if (isRegister && !passwordOk(form.password)) {
+      setError(`Password must be: ${PASSWORD_RULES.toLowerCase()}`)
+      return
+    }
 
     if (isRegister && form.password !== form.confirm) {
       setError('Passwords do not match')
@@ -80,7 +88,14 @@ export default function Login() {
               </Group>
             )}
             <TextInput label="Email" type="email" required value={form.email} onChange={update('email')} />
-            <PasswordInput label="Password" required value={form.password} onChange={update('password')} />
+            <PasswordInput
+              label="Password"
+              required
+              value={form.password}
+              onChange={update('password')}
+              description={isRegister ? PASSWORD_RULES : undefined}
+              maxLength={isRegister ? 72 : undefined}
+            />
             {isRegister && (
               <PasswordInput label="Confirm password" required value={form.confirm} onChange={update('confirm')} />
             )}

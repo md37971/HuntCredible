@@ -376,7 +376,8 @@ router.get('/sessions/:sessionId/locations', async (req, res) => {
         }
 
         const locations = await db.collection('locations').find({
-            sessionId: sessionId
+            sessionId: sessionId,
+            userId: { $in: party.members.map(member => member.userId.toString()) }
         }).toArray();
 
         // Get the user IDs from the location records.
@@ -657,6 +658,103 @@ router.get('/sessions/:sessionId/members/:userId/locations', async (req, res) =>
         return res.status(500).json({
             success: false,
             message: 'Internal server error'
+        });
+    }
+});
+
+//DELETE Location upon leaving a session
+router.delete('/sessions/:sessionId/locations/me', async (req, res) => {
+    try {
+        if (!req.session?.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'Unauthorized. Please log in.'
+            });
+        }
+
+        const { sessionId } = req.params;
+        const userId = req.session.user._id;
+
+        if (!ObjectId.isValid(sessionId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid Session ID."
+            });
+        }
+
+        await getDb().collection('locations').deleteMany({
+            sessionId: sessionId,
+            userId: userId.toString()
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Your location is no longer shared."
+        });
+
+    } catch (error) {
+        console.error('Error removing location: ', error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+});
+
+//Leave a session
+router.post('/sessions/:sessionId/leave', async (req, res) => {
+    try {
+        if (!req.session?.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'Unauthorized. Please log in.'
+            });
+        }
+
+        const { sessionId } = req.params;
+        const userId = req.session.user._id;
+        const db = getDb();
+
+        if (!ObjectId.isValid(sessionId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid Session ID."
+            });
+        }
+
+        const session = await db.collection('sessions').findOne({
+            _id: new ObjectId(sessionId)
+        });
+
+        if (!session) {
+            return res.status(404).json({
+                success: false,
+                message: "Hunting session not found."
+            });
+        }
+
+        await db.collection('locations').deleteMany({
+            sessionId: sessionId,
+            userId: userId.toString()
+        });
+
+        await db.collection('sessions').updateOne(
+            { _id: session._id },
+            { $pull: { participants: userId.toString() } }
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "You left the hunting session."
+        });
+
+    } catch (error) {
+        console.error('Error leaving hunting session: ', error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
         });
     }
 });

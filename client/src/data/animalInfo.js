@@ -1,6 +1,6 @@
 export const animalInfo = {
   bear: {
-    name: 'Black bear',
+    name: 'Bear',
     peakTimes: [
       'Early morning and evening, around dawn and dusk',
       'Fall (about Sept–Oct) is the busiest feeding period, as bears bulk up before winter',
@@ -13,7 +13,7 @@ export const animalInfo = {
       'Claw and bite marks on trees, torn-open logs and flipped rocks',
     ],
     habitat: 'Thick forests near food: berry patches, oak stands with acorns, and swamps.',
-    notes: 'Black Bear are usually timid, but always excercise extreme caution when dealing with one.',
+    notes: 'In Arkansas, the only native bear is Black Bear. Black Bears are usually timid, but always excercise extreme caution when dealing with one.',
   },
 
   boar: {
@@ -34,7 +34,7 @@ export const animalInfo = {
   },
 
   deer: {
-    name: 'White-tailed deer',
+    name: 'Deer',
     peakTimes: [
       'The first and last hour of daylight',
       'The rut (roughly Oct–Dec, varies by region): bucks move more during the day',
@@ -42,19 +42,21 @@ export const animalInfo = {
     ],
     tracking: [
       'Heart-shaped split-hoof tracks, pointed at the front',
-      'Rubs: bark scraped off saplings by bucks',
-      'Scrapes: pawed bare patches of ground under an overhanging branch',
+      'Rubs: bark scraped off tree saplings and trees by bucks',
+      'Scrapes: bare patches of ground under an overhanging branch',
       'Worn trails between bedding cover and feeding areas, plus pellet droppings',
     ],
     habitat: 'Field edges, young forest, creek bottoms, and thick bedding cover near food.',
     notes: [
+        'White-tailed deer is currently the only native deer to Arkansas.',
         'White-tailed deer have a strong sense of smell. Hunt with the wind in your face.',
+        'Some White-tailed deer may have similar appearances to Black-tailed deer (black fur on the tip of the tail)',
         'Some deer are afflicted with Chronic Waste Disease. Symptoms include weight loss, low energy, and ignorance of human presence.'
     ]
   },
 
   rabbit: {
-    name: 'Cottontail rabbit',
+    name: 'Rabbit',
     peakTimes: [
       'Dawn and dusk',
       'Right after rain or a fresh snowfall',
@@ -67,11 +69,14 @@ export const animalInfo = {
       'Narrow runways through grass and brush',
     ],
     habitat: 'Brushy edges, briar thickets, fence rows and overgrown fields.',
-    notes: 'Rabbits have excellent hearing. Keep in mind to not stir up too much noise.',
+    notes: [
+      'Cottontail rabbits are the main rabbit species in Arkansas.',
+      'Rabbits have excellent hearing. Keep in mind to not stir up too much noise.',
+    ]
   },
 
   squirrel: {
-    name: 'Squirrel (gray / fox)',
+    name: 'Squirrel',
     peakTimes: [
       'The first two to three hours after sunrise',
       'Late afternoon, before sunset',
@@ -84,7 +89,10 @@ export const animalInfo = {
       'Listen for barking, chattering and falling nut pieces',
     ],
     habitat: 'Hardwood forests, especially oak, hickory and beech trees.',
-    notes: 'If spotted by a squirrel, you can wait out of sight for 10-15 minutes. Squirrels usually come back after a short period of time.',
+    notes: [
+      'Arkansas squirrel mainly consist of gray and fox squirrels. Both are similar with the exception of fox squirrels having orange fur on their underbelly.',
+      'If spotted by a squirrel, you can wait out of sight for 10-15 minutes. Squirrels usually come back after a short period of time.',
+    ]
   },
 }
 

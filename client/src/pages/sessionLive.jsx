@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router'
+import { Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import {
   Alert, Button, Center, Group, Loader, Modal, Stack, Tabs, Text,
 } from '@mantine/core'
-import { endSession, errorMessage, getMe, getSession, updateMyLocation } from '../API/api.js'
+import {
+  endSession, errorMessage, getMe, getSession, leaveSession, stopSharingLocation, updateMyLocation,
+} from '../API/api.js'
 
 const SEND_EVERY_MS = 10000
 
@@ -32,6 +34,10 @@ export default function SessionLive() {
   const [lastSentAt, setLastSentAt] = useState(null)
   const [shareError, setShareError] = useState(geoProblem)
   const latest = useRef(null)
+  const inFlight = useRef(Promise.resolve())
+
+  const [leaving, setLeaving] = useState(false)
+  const [leaveError, setLeaveError] = useState('')
 
   const isActive = session?.status === 'active'
   const shouldShare = sharing && isActive && !geoProblem()
@@ -64,8 +70,9 @@ export default function SessionLive() {
       },
       (err) => {
         if (err.code === err.PERMISSION_DENIED) {
-          setShareError('Location permission was denied. Allow it in your browser settings to share your position.')
           setSharing(false)
+          hideMyLocation()
+          setShareError('Location permission was denied. Allow it in your browser settings to share your position.')
         } else {
           setShareError('Could not get your location. Retrying…')
         }
@@ -83,7 +90,9 @@ export default function SessionLive() {
     async function send() {
       if (!latest.current) return
       try {
-        await updateMyLocation(sessionId, latest.current)
+        const request = updateMyLocation(sessionId, latest.current)
+        inFlight.current = request.catch(() => {})
+        await request
         if (!stopped) setLastSentAt(Date.now())
       } catch (err) {
         if (!stopped && err.response?.status === 409) {
@@ -97,9 +106,31 @@ export default function SessionLive() {
     return () => { stopped = true; clearInterval(id) }
   }, [shouldShare, hasFix, partyId, sessionId])
 
+  function hideMyLocation() {
+    setLastSentAt(null)
+    inFlight.current
+      .then(() => stopSharingLocation(sessionId))
+      .catch(() => setShareError('Could not hide your last location. Turn sharing on and off to try again.'))
+  }
+
   function toggleSharing(on) {
     setShareError(on ? geoProblem() : '')
     setSharing(on)
+    if (!on) hideMyLocation()
+  }
+
+  async function handleLeave() {
+    setLeaving(true)
+    setLeaveError('')
+    setSharing(false)
+    try {
+      await inFlight.current
+      await leaveSession(sessionId)
+      navigate('/sessions', { replace: true })
+    } catch (err) {
+      setLeaveError(errorMessage(err, 'Could not leave the hunt'))
+      setLeaving(false)
+    }
   }
 
     async function handleEnd() {
@@ -122,23 +153,12 @@ export default function SessionLive() {
         }
     }
 
-  const backLink = (
-    <Button component={Link} to="/sessions" variant="transparent" w="fit-content" px={0}>
-      ← All sessions
-    </Button>
-  )
-
   if (loading) {
     return <Center mih="50vh"><Loader /></Center>
   }
 
   if (error) {
-    return (
-      <Stack maw={1100} mx="auto">
-        {backLink}
-        <Alert color="red" variant="light">{error}</Alert>
-      </Stack>
-    )
+    return <Alert color="red" variant="light" maw={1100} mx="auto">{error}</Alert>
   }
 
   const isStarter = String(session.startedBy) === String(me._id)
@@ -146,15 +166,20 @@ export default function SessionLive() {
 
   return (
     <Stack mx="auto">
-      <Group justify="space-between">
-        {backLink}
-        {isActive && isStarter && (
-          <Button color="red" variant="light" onClick={() => { setEndError(''); setConfirmOpen(true) }}>
-            End session
+      {isActive && (
+        <Group justify="flex-end" gap="xs">
+          <Button variant="default" loading={leaving} onClick={handleLeave}>
+            Leave hunt
           </Button>
-        )}
-      </Group>
+          {isStarter && (
+            <Button color="red" variant="light" onClick={() => { setEndError(''); setConfirmOpen(true) }}>
+              End session
+            </Button>
+          )}
+        </Group>
+      )}
 
+      {leaveError && <Alert color="red" variant="light">{leaveError}</Alert>}
       {!isActive && <Alert color="gray" variant="light">This hunt has ended.</Alert>}
 
       <Tabs value={tab} onChange={(value) => value && navigate(value)}>

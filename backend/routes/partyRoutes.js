@@ -766,7 +766,7 @@ router.post("/:partyId/pins", async (req, res) => {
         }
 
         const { partyId } = req.params;
-        const { sessionId, description, latitude, longitude } = req.body;
+        const { sessionId, title, description = "", latitude, longitude } = req.body;
         const userId = req.session.user._id;
 
         // Validate IDs
@@ -780,8 +780,9 @@ router.post("/:partyId/pins", async (req, res) => {
 
         // Validate pin information
         if (
+            typeof title !== "string" ||
+            !title.trim() ||
             typeof description !== "string" ||
-            !description.trim() ||
             typeof latitude !== "number" ||
             typeof longitude !== "number" ||
             latitude < -90 || latitude > 90 ||
@@ -848,12 +849,20 @@ router.post("/:partyId/pins", async (req, res) => {
             partyId: new ObjectId(partyId),
             sessionId: new ObjectId(sessionId),
             createdBy: userId,
+            title: title.trim(),
             description: description.trim(),
             latitude,
             longitude,
             createdAt: new Date()
         };
 
+        if (title.trim().length > 60) {
+            return res.status(400).json({
+                success: false,
+                message: "Pin title cannot exceed 60 characters",
+                content: { message: "Pin title cannot exceed 60 characters" }
+            });
+        }
 
         if (description.trim().length > 250) {
             return res.status(400).json({
@@ -871,6 +880,7 @@ router.post("/:partyId/pins", async (req, res) => {
                 partyId: partyId,
                 sessionId: sessionId,
                 createdBy: userId.toString(),
+                title: pin.title,
                 description: pin.description,
                 latitude: pin.latitude,
                 longitude: pin.longitude,
@@ -1052,7 +1062,7 @@ router.patch("/:partyId/pins/:pinId", async (req, res) => {
         }
 
         const { partyId, pinId } = req.params;
-        const { description } = req.body;
+        const { title, description = "" } = req.body;
         const user = req.session.user;
         const userId = user._id;
 
@@ -1064,11 +1074,27 @@ router.patch("/:partyId/pins/:pinId", async (req, res) => {
             });
         }
 
-        if (typeof description !== "string" || !description.trim()) {
+        if (typeof title !== "string" || !title.trim()) {
             return res.status(400).json({
                 success: false,
-                message: "Description is required",
-                content: { message: "Description is required" }
+                message: "Title is required",
+                content: { message: "Title is required" }
+            });
+        }
+
+        if (typeof description !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Description must be text",
+                content: { message: "Description must be text" }
+            });
+        }
+
+        if (title.trim().length > 60 || description.trim().length > 250) {
+            return res.status(400).json({
+                success: false,
+                message: "Pin title or description is too long",
+                content: { message: "Titles can be up to 60 characters and descriptions up to 250" }
             });
         }
 
@@ -1121,6 +1147,7 @@ router.patch("/:partyId/pins/:pinId", async (req, res) => {
             { _id: new ObjectId(pinId), partyId: new ObjectId(partyId) },
             {
                 $set: {
+                    title: title.trim(),
                     description: description.trim(),
                     updatedAt: new Date()
                 }

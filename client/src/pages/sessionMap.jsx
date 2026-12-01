@@ -6,7 +6,7 @@ import {
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import {
-  Alert, Box, Button, Grid, Group, Modal, Paper, Stack, Switch, Text, Textarea, UnstyledButton,
+  Alert, Box, Button, Grid, Group, Modal, Paper, Stack, Switch, Text, Textarea, TextInput, UnstyledButton,
 } from '@mantine/core'
 import {
   createPin, deletePin, errorMessage, getPartyMembers, getPins, getSessionLocations, updatePin,
@@ -18,6 +18,8 @@ const DEFAULT_CENTER = [39.8283, -98.5795]
 const COLORS = { me: '#fa5252', other: '#228be6', stale: '#868e96' }
 const PIN_COLOR = '#fd7e14'
 const PIN_MAX = 250
+const TITLE_MAX = 60
+const pinTitle = (p) => p.title || p.description
 
 const sameId = (a, b) => String(a) === String(b)
 
@@ -215,13 +217,16 @@ export default function SessionMap() {
   function openNewPin(position) {
     setPlacing(false)
     setPinError('')
-    setEditor({ ...position, description: '' })
+    setEditor({ ...position, title: '', description: '' })
   }
 
   function openEditPin(p) {
     setPinError('')
     setConfirmDeleteId(null)
-    setEditor({ pinId: p._id, latitude: p.latitude, longitude: p.longitude, description: p.description })
+    setEditor({
+      pinId: p._id, latitude: p.latitude, longitude: p.longitude,
+      title: p.title ?? '', description: p.description ?? '',
+    })
   }
 
   async function savePin(e) {
@@ -229,13 +234,15 @@ export default function SessionMap() {
     setSavingPin(true)
     setPinError('')
     try {
+      const title = editor.title.trim()
       const description = editor.description.trim()
       if (editor.pinId) {
-        await updatePin(partyId, editor.pinId, description)
-        setPins((ps) => ps.map((p) => (sameId(p._id, editor.pinId) ? { ...p, description } : p)))
+        await updatePin(partyId, editor.pinId, { title, description })
+        setPins((ps) => ps.map((p) => (sameId(p._id, editor.pinId) ? { ...p, title, description } : p)))
       } else {
         const created = await createPin(partyId, {
           sessionId: session._id,
+          title,
           description,
           latitude: editor.latitude,
           longitude: editor.longitude,
@@ -362,8 +369,11 @@ export default function SessionMap() {
                   <Marker key={p._id} position={[p.latitude, p.longitude]} icon={mapPinIcon}>
                     <Popup eventHandlers={{ remove: () => setConfirmDeleteId(null) }}>
                       <Stack gap={4} miw={180}>
-                        <Text size="sm" fw={500} style={{ whiteSpace: 'pre-wrap' }}>{p.description}</Text>
-                        <Text size="xs" c="dimmed">
+                        <Text size="sm" fw={600} m={0}>{pinTitle(p)}</Text>
+                        {p.title && p.description && (
+                          <Text size="sm" m={0} style={{ whiteSpace: 'pre-wrap' }}>{p.description}</Text>
+                        )}
+                        <Text size="xs" c="dimmed" m={0}>
                           {creatorName(p)} · {ago(new Date(p.createdAt).getTime(), now)}
                         </Text>
                         {canManage(p) && (
@@ -456,7 +466,7 @@ export default function SessionMap() {
                   <Group gap="sm" wrap="nowrap">
                     <Box w={10} h={10} style={{ borderRadius: 2, background: PIN_COLOR, flexShrink: 0 }} />
                     <div style={{ minWidth: 0 }}>
-                      <Text size="sm" fw={500} truncate>{p.description}</Text>
+                      <Text size="sm" fw={500} truncate>{pinTitle(p)}</Text>
                       <Text size="xs" c="dimmed">
                         {creatorName(p)} · {ago(new Date(p.createdAt).getTime(), now)}
                       </Text>
@@ -478,17 +488,24 @@ export default function SessionMap() {
         {editor && (
           <form onSubmit={savePin}>
             <Stack>
-              <Textarea
-                label="Description"
+              <TextInput
+                label="Title"
                 placeholder="Tree stand, blood trail, water source…"
                 required
+                maxLength={TITLE_MAX}
+                value={editor.title}
+                onChange={(e) => setEditor({ ...editor, title: e.currentTarget.value })}
+                data-autofocus
+              />
+              <Textarea
+                label="Description"
+                placeholder="Optional details"
                 autosize
                 minRows={2}
                 maxLength={PIN_MAX}
                 value={editor.description}
                 onChange={(e) => setEditor({ ...editor, description: e.currentTarget.value })}
                 description={`${editor.description.length}/${PIN_MAX}`}
-                data-autofocus
               />
               <Text size="xs" c="dimmed">
                 {editor.latitude.toFixed(5)}, {editor.longitude.toFixed(5)}
@@ -519,7 +536,7 @@ export default function SessionMap() {
                   <Button
                     type="submit"
                     loading={savingPin}
-                    disabled={!editor.description.trim() || !!deletingId}
+                    disabled={!editor.title.trim() || !!deletingId}
                   >
                     {editor.pinId ? 'Save' : 'Drop pin'}
                   </Button>

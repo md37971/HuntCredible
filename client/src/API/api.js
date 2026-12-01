@@ -137,13 +137,13 @@ export async function getPins(partyId) {
   return data.data
 }
 
-export async function createPin(partyId, { sessionId, description, latitude, longitude }) {
-  const { data } = await api.post(`/parties/${partyId}/pins`, { sessionId, description, latitude, longitude })
+export async function createPin(partyId, { sessionId, title, description, latitude, longitude }) {
+  const { data } = await api.post(`/parties/${partyId}/pins`, { sessionId, title, description, latitude, longitude })
   return data.data
 }
 
-export async function updatePin(partyId, pinId, description) {
-  await api.patch(`/parties/${partyId}/pins/${pinId}`, { description })
+export async function updatePin(partyId, pinId, { title, description }) {
+  await api.patch(`/parties/${partyId}/pins/${pinId}`, { title, description })
 }
 
 export async function deletePin(partyId, pinId) {

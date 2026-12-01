@@ -4,14 +4,30 @@ import { ObjectId } from 'mongodb';
 import { getDb } from '../db.js';
 const router = express.Router();
 
+//Contains text@text.text. filters out whitespace and @ for first and last part of email.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function sessionUser({ passwordHash, ...user }) {
     return user;
 }
 
 router.post("/register", async (req, res) => {
     const { email, password, firstName, lastName } = req.body ?? {};
-    if (!email || !password || !firstName || !lastName) {
+    if ([email, password, firstName, lastName].some((value) => typeof value !== 'string' || !value.trim())) {
         return res.status(400).json({ statusCode: 400, statusMessage: "Bad Request", content: { message: "Email, password, first name and last name are required" } });
+    }
+
+    if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
+        return res.status(400).json({ statusCode: 400, statusMessage: "Bad Request", content: { message: "Enter a valid email address" } });
+    }
+
+    // password must contain one number and one special char. also 8 in length
+    if (password.length < 8 || !/\d/.test(password) || !/[^A-Za-z0-9\s]/.test(password)) {
+        return res.status(400).json({ statusCode: 400, statusMessage: "Bad Request", content: { message: "Password must be at least 8 characters and include a number and a special character" } });
+    }
+
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+        return res.status(400).json({ statusCode: 400, statusMessage: "Bad Request", content: { message: "Password must be 72 characters or fewer" } });
     }
 
     const users = getDb().collection('users');
@@ -21,16 +37,29 @@ router.post("/register", async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
     const now = new Date();
-    const user = { email, passwordHash, firstName, lastName, role: 'user', points: 0, createdAt: now };
-    const { insertedId } = await users.insertOne(user);
-    res.status(201).json({ statusCode: 201, statusMessage: "Created", content: { user: sessionUser({ ...user, _id: insertedId }) } })
+    const user = { email, passwordHash, firstName: firstName.trim(), lastName: lastName.trim(), role: 'user', points: 0, createdAt: now };
+
+    try {
+        const { insertedId } = await users.insertOne(user);
+        res.status(201).json({ statusCode: 201, statusMessage: "Created", content: { user: sessionUser({ ...user, _id: insertedId }) } })
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({ statusCode: 409, statusMessage: "Conflict", content: { message: "Email already in use" } });
+        }
+        console.error("Error registering user:", error);
+        res.status(500).json({ statusCode: 500, statusMessage: "Internal Server Error", content: { message: "Failed to create account" } });
+    }
 });
 
 router.post("/login", async (req, res) => {
     const { email, password } = req.body ?? {};
+    if (typeof email !== 'string' || typeof password !== 'string') {
+        return res.status(400).json({ statusCode: 400, statusMessage: "Bad Request", content: { message: "Email and password are required" } });
+    }
+
     const user = await getDb().collection('users').findOne({ email });
 
-    if (!user || !(await bcrypt.compare(password ?? '', user.passwordHash))) {
+    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
         return res.status(401).json({ statusCode: 401, statusMessage: "Unauthorized", content: { message: "Invalid email or password" } });
     }
 

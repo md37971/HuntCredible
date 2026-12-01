@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Accordion, Alert, Button, Center, Group, Image, List, Loader, Modal,
-  Paper, SimpleGrid, Stack, Text, Title,
+  Paper, Stack, Text, Title,
 } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { errorMessage, identifyAnimal } from '../API/api.js'
@@ -10,7 +10,6 @@ import { animalInfo, REGULATIONS_NOTE } from '../data/animalInfo.js'
 const hasCoords = (c) => Array.isArray(c) && c.length === 2 && !(c[0] === 0 && c[1] === 0)
 
 export default function AnimalDetector() {
-  const cameraInput = useRef(null)
   const uploadInput = useRef(null)
   const isMobile = useMediaQuery('(max-width: 48em)')
 
@@ -52,7 +51,7 @@ export default function AnimalDetector() {
 
   function retake() {
     setOpened(false)
-    cameraInput.current?.click()
+    uploadInput.current?.click()
   }
 
   const detection = result?.success ? result.detections?.[0] : null
@@ -67,7 +66,7 @@ export default function AnimalDetector() {
           <div>
             <Title order={3}>Photograph an Animal</Title>
             <Text c="dimmed" mt={4}>
-              Take a photo for us, and we'll let you know what you spotted!
+              Upload a photo, and we'll let you know what you spotted!
             </Text>
           </div>
 
@@ -78,17 +77,11 @@ export default function AnimalDetector() {
             <List.Item>Dimensions must be at least 640 x 480 pixels or 480 x 640 pixels.</List.Item>
           </List>
 
-          {/* Mobile */}
-          <SimpleGrid cols={{ base: 1, xs: 2 }}>
-            <Button size="md" onClick={() => cameraInput.current?.click()}>Take Photo</Button>
-            <Button size="md" variant="default" onClick={() => uploadInput.current?.click()}>
-              Upload a Photo
-            </Button>
-          </SimpleGrid>
+          <Button size="md" onClick={() => uploadInput.current?.click()}>
+            Upload a Photo
+          </Button>
         </Stack>
 
-        {/* capture="environment" opens the phone's rear camera directly */}
-        <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={handleFile} />
         <input ref={uploadInput} type="file" accept="image/*" hidden onChange={handleFile} />
       </Paper>
 
@@ -178,7 +171,7 @@ export default function AnimalDetector() {
           {!loading && (
             <Group justify="flex-end">
               <Button variant="default" onClick={close}>Close</Button>
-              <Button onClick={retake}>Take another photo</Button>
+              <Button onClick={retake}>Try another photo</Button>
             </Group>
           )}
         </Stack>

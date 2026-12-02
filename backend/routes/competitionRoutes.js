@@ -3,6 +3,7 @@ import { getDb } from "../db.js";
 import { ObjectId, Binary } from "mongodb";
 import sharp from "sharp";
 import upload from "../middleware/uploadMiddleware.js";
+import { finalizeEndedCompetitions } from "../services/competitionService.js";
 const router = express.Router();
 
 // GET /api/v1/competitions - Retrieves all active competitions
@@ -947,5 +948,237 @@ router.patch("/admin/reports/:submissionId/dismiss", (req, res, next) => {
     }
 );
 
+
+//December 1st Changes
+
+
+// POST /api/v1/admin/competitions - Creates a new competition (Admin only)
+
+/*
+EXAMPLE PAYLOAD FOR CREATING A COMPETITION:
+{
+  "seedKey": "best-footprint-photo",
+  "title": "Best Footprint Photograph",
+  "category": "wildlife",
+  "description": "Submit your best footprint photograph that you saw during your exploration!",
+  "targetAnimal": null,
+  "startDate": "2026-11-29T01:32:12.894Z",
+  "endDate": "2026-12-06T01:32:12.894Z",
+  "maxEntriesPerUser": 1,
+  "pointsReward": 25
+}
+*/
+
+router.post("/admin/competitions", async (req, res) => {
+
+    // Check whether the user is logged in.
+    if (!req.session?.user) {
+        return res.status(401).json({
+            statusCode: 401,
+            statusMessage: "Unauthorized",
+            content: { message: "You must be logged in" }
+        });
+    }
+
+    // Check whether the user is an admin.
+    if (req.session.user.role !== "admin") {
+        return res.status(403).json({
+            statusCode: 403,
+            statusMessage: "Forbidden",
+            content: { message: "Admin access required" }
+        });
+    }
+
+    try {
+        const {
+            seedKey,
+            title,
+            category,
+            description,
+            targetAnimal = null,
+            startDate,
+            endDate,
+            maxEntriesPerUser,
+            pointsReward
+        } = req.body ?? {};
+
+        // Validate required fields.
+        if (
+            typeof seedKey !== "string" || !seedKey.trim() ||
+            typeof title !== "string" || !title.trim() ||
+            typeof category !== "string" || !category.trim() ||
+            typeof description !== "string" || !description.trim() ||
+            !startDate ||
+            !endDate ||
+            maxEntriesPerUser === undefined ||
+            pointsReward === undefined
+        ) {
+            return res.status(400).json({
+                statusCode: 400,
+                statusMessage: "Bad Request",
+                content: { message: "All competition fields are required" }
+            });
+        }
+
+        // Convert dates into Date objects.
+        const start = new Date(startDate);
+        const end = new Date(endDate);
+
+        // Validate dates.
+        if (
+            !Number.isFinite(start.getTime()) ||
+            !Number.isFinite(end.getTime()) ||
+            end <= start
+        ) {
+            return res.status(400).json({
+                statusCode: 400,
+                statusMessage: "Bad Request",
+                content: { message: "Invalid competition dates" }
+            });
+        }
+
+        // Validate entry limit and points reward.
+        if (
+            !Number.isInteger(maxEntriesPerUser) ||
+            maxEntriesPerUser <= 0 ||
+            !Number.isInteger(pointsReward) ||
+            pointsReward < 0
+        ) {
+            return res.status(400).json({
+                statusCode: 400,
+                statusMessage: "Bad Request",
+                content: {
+                    message: "Entry limit must be positive and points must be a non-negative integer"
+                }
+            });
+        }
+
+        const now = new Date();
+
+        // Create the competition document.
+        const competition = {
+            _id: new ObjectId(),
+
+            seedKey: seedKey.trim(),
+
+            title: title.trim(),
+            category: category.trim(),
+            description: description.trim(),
+            targetAnimal,
+
+            startDate: start,
+            endDate: end,
+
+            maxEntriesPerUser,
+            pointsReward,
+
+            status: "active",
+
+            createdAt: now,
+            updatedAt: now,
+
+            pointsAwardedAt: null,
+            winnerEntryId: null,
+            winnerUserId: null
+        };
+
+        // Insert the competition into MongoDB.
+        await getDb().collection("competitions").insertOne(competition);
+
+        // Return the newly created competition.
+        return res.status(201).json({
+            success: true,
+            data: competition
+        });
+
+    } catch (error) {
+        console.error("Error creating competition:", error);
+
+        return res.status(500).json({
+            statusCode: 500,
+            statusMessage: "Internal Server Error",
+            content: { message: "Failed to create competition" }
+        });
+    }
+});
+
+
+// PATCH /admin/competitions/:competitionId/end
+router.patch('/admin/competitions/:competitionId/end', async (req, res) => {
+    try {
+        // Verify admin access.
+        if (!req.session?.user || req.session.user.role !== 'admin') {
+            return res.status(403).json({
+                statusCode: 403,
+                statusMessage: 'Forbidden',
+                content: { message: 'Admin access required' }
+            });
+        }
+
+        const { competitionId } = req.params;
+
+        if (!ObjectId.isValid(competitionId)) {
+            return res.status(400).json({
+                statusCode: 400,
+                statusMessage: 'Bad Request',
+                content: { message: 'Invalid competition ID' }
+            });
+        }
+
+        const db = getDb();
+        const competitionObjectId = new ObjectId(competitionId);
+
+        const competition = await db.collection('competitions').findOne({
+            _id: competitionObjectId
+        });
+
+        if (!competition) {
+            return res.status(404).json({
+                statusCode: 404,
+                statusMessage: 'Not Found',
+                content: { message: 'Competition not found' }
+            });
+        }
+
+        if (competition.status === 'ended') {
+            return res.status(400).json({
+                statusCode: 400,
+                statusMessage: 'Bad Request',
+                content: { message: 'Competition has already ended' }
+            });
+        }
+
+        const now = new Date();
+
+        // Set the competition's end date to now.
+        await db.collection('competitions').updateOne(
+            { _id: competitionObjectId },
+            {
+                $set: {
+                    endDate: now,
+                    status: 'ended',
+                    updatedAt: now
+                }
+            }
+        );
+
+        // Select the winner and award points.
+        await finalizeEndedCompetitions();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Competition ended and winner finalized successfully'
+        });
+
+    } catch (error) {
+        console.error('Error ending competition:', error);
+
+        return res.status(500).json({
+            statusCode: 500,
+            statusMessage: 'Internal Server Error',
+            content: { message: 'Failed to end competition' }
+        });
+    }
+});
 
 export default router;

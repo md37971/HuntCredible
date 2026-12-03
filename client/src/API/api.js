@@ -266,5 +266,15 @@ export async function deleteEntry(competitionId, submissionId) {
   return data
 }
 
+export async function createCompetition(competition) {
+  const { data } = await api.post('/admin/competitions', competition)
+  return data.data
+}
+
+export async function endCompetition(competitionId) {
+  const { data } = await api.patch(`/admin/competitions/${competitionId}/end`)
+  return data
+}
+
 
 export const notBuiltYet = (err) => err.response?.status === 404 && !err.response?.data?.content
